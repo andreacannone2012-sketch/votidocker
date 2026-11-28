@@ -2,6 +2,10 @@
 
 **Votì** è un'applicazione personale self-hosted per registrare i voti scolastici, seguire le medie e tenere sotto controllo i progressi. L'interfaccia è in italiano, responsive e installabile come PWA. I dati sono conservati in SQLite sul volume persistente del container.
 
+## Interfaccia
+
+L’interfaccia principale è ottimizzata per smartphone e riprende la grafica Votì della preview: palette crema/lime/viola, schede colorate per le materie e navigazione flottante. Da PC viene mostrata una schermata informativa con il messaggio **“Votì funziona solo su telefono”**; il servizio Docker, le API e il database SQLite restano attivi normalmente.
+
 ## Funzionalità incluse
 
 - Dashboard con media ponderata, materie, voti recenti e riepiloghi.

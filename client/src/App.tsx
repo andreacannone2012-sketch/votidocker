@@ -11,6 +11,8 @@ import { APP_CONFIG } from '../../shared/config';
 import type { AppSettings, Grade, GradeInput, Period, Profile, SchoolYear, Subject } from '../../shared/types';
 
 const COLORS = ['#F36B5D','#F4B0C0','#65C6A7','#F3B449','#8580D8','#398DD7','#E99A64','#8AB6A5'];
+const VOTI_CARD_COLORS = ['#6c4cf1','#fbb931','#151515','#8fd3f4','#f4a6d0','#c9df6b','#65c6a7','#e99a64'];
+const VOTI_LIGHT_CARD_TEXT = new Set([0, 2]);
 const ICONS: Record<string, LucideIcon> = { 'book-open': BookOpen, calculator: Calculator, languages: Languages, landmark: Landmark, globe: Globe, 'flask-conical': FlaskConical, atom: Atom, 'test-tube': TestTube, palette: Palette, laptop: Laptop, notebook: NotebookPen, sparkles: Sparkles };
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 const gradeInputFrom = (grade?: Grade): GradeInput => ({
@@ -29,6 +31,7 @@ function useEscape(onClose: () => void) {
   useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); }; window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h); }, [onClose]);
 }
 function Loading() { return <div className="loading-screen" role="status"><MascotEyes size="lg" /><p>Caricamento…</p></div>; }
+function DesktopOnlyNotice() { return <div className="desktop-notice" role="status"><div className="desktop-notice-mark"><MascotEyes size="lg" expression="curious" /></div><h1>Votì funziona solo su telefono</h1><p>Apri Votì dal tuo smartphone per registrare i voti e consultare le tue medie.</p></div>; }
 function Empty({ title, text, action, onAction }: { title: string; text: string; action?: string; onAction?: () => void }) {
   return <div className="empty-state"><h3>{title}</h3><p>{text}</p>{action && onAction && <button className="btn btn-primary" onClick={onAction}><Plus size={17}/>{action}</button>}</div>;
 }
@@ -106,7 +109,7 @@ export default function App() {
     await api.deleteGrade(grade.id); await refresh(); notify('Voto eliminato');
   };
 
-  if (loading) return <Loading />;
+  if (loading) return <><DesktopOnlyNotice /><div className="mobile-loading"><Loading /></div></>;
   const activeSection = location.pathname.startsWith('/materie') ? 'subjects' : location.pathname.startsWith('/statistiche') ? 'stats' : location.pathname.startsWith('/profilo') ? 'profile' : 'home';
   const nav = [
     { to: '/', label: 'Home', icon: Home, key: 'home' },
@@ -114,7 +117,7 @@ export default function App() {
     { to: '/statistiche', label: 'Statistiche', icon: BarChart3, key: 'stats' },
     { to: '/profilo', label: 'Profilo', icon: UserRound, key: 'profile' }
   ];
-  return <div className="app-shell">
+  return <><DesktopOnlyNotice /><div className="app-shell">
     <aside className={`sidebar ${mobileMenu ? 'sidebar-open' : ''}`}>
       <Link to="/" className="brand" onClick={() => setMobileMenu(false)}><span className="brand-icon"><MascotEyes size="sm" interactive={false} animated={false} /></span><span>{APP_CONFIG.name}</span></Link>
       <nav className="side-nav" aria-label="Navigazione principale">
@@ -124,6 +127,7 @@ export default function App() {
     {mobileMenu && <button className="sidebar-scrim" aria-label="Chiudi menu" onClick={() => setMobileMenu(false)} />}
     <main className="main-area">
       <header className="topbar">
+        <div className="mobile-user"><span className="mobile-user-avatar"><MascotEyes size="sm" interactive={false} animated={false} /></span><span className="mobile-user-copy"><b>{profile.name}</b><small>Votì</small></span></div>
         <button className="icon-btn mobile-menu-btn" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Apri menu"><Menu size={21}/></button>
         <label className="year-select"><CalendarDays size={16}/><select aria-label="Anno scolastico" value={yearId} onChange={e => setYearId(e.target.value)}>{years.map(year => <option key={year.id} value={year.id}>{year.name}</option>)}</select><ChevronDown size={14}/></label>
         <button className="btn btn-primary top-add" onClick={() => appData.openGrade()}><Plus size={18}/> Aggiungi voto</button>
@@ -149,11 +153,11 @@ export default function App() {
     {modal.type === 'grade' && <GradeModal grade={modal.grade} data={appData} onClose={() => setModal({ type: null })} onSave={saveGrade} />}
     {modal.type === 'subject' && <SubjectModal subject={modal.subject} onClose={() => setModal({ type: null })} onSave={saveSubject} />}
     {toast && <div className="toast" role="status"><Check size={16}/>{toast}</div>}
-  </div>;
+  </div></>;
 }
 
 function HomePage({ data, onEditGrade }: { data: AppData; onEditGrade: (grade?: Grade) => void }) {
-  const { grades, subjects, stats, profile, activeYear, settings } = data;
+  const { grades, subjects, stats, settings } = data;
   const hasGrades = grades.length > 0;
   const average: number | null = stats?.average ?? null;
   const target = settings.target_average;
@@ -162,19 +166,18 @@ function HomePage({ data, onEditGrade }: { data: AppData; onEditGrade: (grade?: 
   const count = stats?.grade_count || 0;
   const addCommon = async () => { await api.seedSubjects(); await data.refresh(); data.notify('Materie aggiunte'); };
   return <div className="dashboard-page">
-    <SectionTitle title={`Ciao, ${profile.name.split(' ')[0]}`} />
+    <SectionTitle title="I miei voti" />
 
-    <section className="hero" style={{ background: profile.accent_color }} aria-label="Media generale">
-      <div>
-        <span className="hero-label">Media generale {activeYear?.name}</span>
+    <section className="hero" aria-label="Media generale">
+      <div className="hero-main">
+        <span className="hero-label">Media generale</span>
         <strong className="hero-average">{average === null ? '–' : formatAverage(average, settings.decimal_precision)}</strong>
-        <span className="hero-meta">{count === 1 ? '1 voto' : `${count} voti`} in {subjects.length === 1 ? '1 materia' : `${subjects.length} materie`}</span>
+        <span className="hero-meta">{count === 1 ? '1 voto' : `${count} voti`} · {subjects.length === 1 ? '1 materia' : `${subjects.length} materie`}</span>
       </div>
-      <MascotEyes size="lg" expression={expression} />
       <div className="hero-foot">
         {target
-          ? <><span>Obiettivo {formatAverage(target)}</span>{average !== null && <><span className="hero-track" aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(100, average / target * 100))}%` }} /></span><span>{average >= target ? 'Raggiunto' : `Mancano ${formatAverage(target - average)}`}</span></>}</>
-          : <Link to="/profilo">Imposta una media obiettivo</Link>}
+          ? <><span className="hero-chip">Obiettivo {formatAverage(target)}</span>{average !== null && <span className="hero-chip hero-chip-light">{average >= target ? 'Obiettivo raggiunto' : `Mancano ${formatAverage(target - average)}`}</span>}</>
+          : <Link className="hero-chip hero-chip-light" to="/profilo">Imposta un obiettivo</Link>}
       </div>
     </section>
 
@@ -183,15 +186,16 @@ function HomePage({ data, onEditGrade }: { data: AppData; onEditGrade: (grade?: 
         <div className="section-heading"><h2>Materie</h2>{subjects.length > 0 && <Link to="/materie" className="text-link">Tutte le materie</Link>}</div>
         {subjects.length === 0
           ? <div className="empty-inline"><p>Nessuna materia. Creane una oppure parti da un elenco di materie comuni.</p><div className="empty-actions"><button className="btn btn-primary" onClick={() => data.openSubject()}><Plus size={17}/> Crea materia</button><button className="btn btn-outline" onClick={addCommon}>Aggiungi materie comuni</button></div></div>
-          : <ul className="subject-list">{subjects.slice(0, 8).map(subject => {
+          : <ul className="subject-list">{subjects.slice(0, 8).map((subject, index) => {
               const detail: any = subjectStats.get(subject.id);
               const subjectAverage: number | null = detail?.average ?? null;
               const goal: number | null = detail?.target_average ?? subject.target_average ?? null;
-              return <li key={subject.id}><Link to={`/materie/${subject.id}`} className="subject-row" style={{ '--subject-color': subject.color } as CSSProperties}>
-                <span className="subject-icon"><SubjectIcon name={subject.icon} size={18}/></span>
+              return <li key={subject.id}><Link to={`/materie/${subject.id}`} className="subject-row" style={{ '--subject-color': subject.color, '--card-color': VOTI_CARD_COLORS[index % VOTI_CARD_COLORS.length], '--card-ink': VOTI_LIGHT_CARD_TEXT.has(index % VOTI_CARD_COLORS.length) ? '#fff' : '#151515' } as CSSProperties}>
+                <span className="subject-icon"><SubjectIcon name={subject.icon} size={21}/></span>
                 <span className="subject-row-name">{subject.name}{goal && <small>Obiettivo {formatAverage(goal)}</small>}</span>
                 <span className="subject-bar" aria-hidden="true"><i style={{ width: `${subjectAverage === null ? 0 : Math.max(0, Math.min(100, subjectAverage / (goal || 10) * 100))}%` }} /></span>
                 <b className="subject-row-avg">{subjectAverage === null ? '–' : formatAverage(subjectAverage, settings.decimal_precision)}</b>
+                <span className="subject-go" aria-hidden="true">↗</span>
               </Link></li>;
             })}</ul>}
       </section>
@@ -283,7 +287,8 @@ function StatisticsPage({ data }: { data: AppData }) {
   const best = (stats?.subjects || []).filter((s: any) => s.average !== null).sort((a: any,b: any) => b.average-a.average)[0];
   const low = (stats?.subjects || []).filter((s: any) => s.average !== null).sort((a: any,b: any) => a.average-b.average)[0];
   if (!stats || stats.grade_count === 0) return <div className="page-stack"><SectionTitle title="Statistiche"/><Empty title="Nessun dato da mostrare" text="Registra qualche voto per vedere medie, confronti e andamento nel tempo." action="Aggiungi voto" onAction={() => data.openGrade()}/></div>;
-  return <div className="page-stack"><SectionTitle title="Statistiche"/>
+  return <div className="page-stack">
+    <section className="simulator-panel"><div className="simulator-intro"><h1>Quale voto mi serve?</h1><p>Calcola il voto da prendere per raggiungere la media che vuoi in una materia.</p></div><div className="simulator-form"><label>Materia<select value={simSubject} onChange={e => {setSimSubject(e.target.value);setSimResult(null);}}>{data.subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label><div className="sim-two"><label>Media desiderata<input type="number" min="1" max="10" step="0.25" value={target} onChange={e => setTarget(e.target.value)}/></label><label>Peso del prossimo voto<select value={weight} onChange={e => setWeight(Number(e.target.value))}>{[25,50,75,100,150,200].map(n => <option key={n} value={n}>{n}%</option>)}</select></label></div><button className="btn btn-primary" onClick={runSim} disabled={!simSubject || !target}>Calcola</button>{simError && <p className="sim-error" role="alert">{simError}</p>}{simResult && <div className={`sim-result ${simResult.reachable ? 'reachable' : 'unreachable'}`} role="status"><small>Voto necessario</small><strong>{formatAverage(simResult.required)}</strong><p>{simResult.reachable ? 'È raggiungibile con un solo voto di questo peso.' : 'Con un solo voto di questo peso non è raggiungibile. Prova ad aumentare il peso o conta più verifiche.'}</p></div>}</div></section>
     <dl className="stat-strip panel">
       <div className="primary"><dt>Media generale</dt><dd>{formatAverage(stats.average, data.settings.decimal_precision)}</dd><small>{stats.numeric_grade_count} voti numerici</small></div>
       <div><dt>Voti registrati</dt><dd>{stats.grade_count}</dd></div>
@@ -296,7 +301,7 @@ function StatisticsPage({ data }: { data: AppData }) {
       <section className="chart-panel"><div className="chart-heading"><div><h3>Fasce di voto</h3></div></div><div className="chart-wrap"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={stats.distribution} dataKey="count" nameKey="name" innerRadius={55} outerRadius={82} paddingAngle={3}>{stats.distribution.map((_: any,i: number) => <Cell key={i} fill={COLORS[i]} stroke="var(--surface)"/>)}</Pie><Tooltip contentStyle={TOOLTIP} itemStyle={TOOLTIP_TEXT} labelStyle={TOOLTIP_TEXT}/></PieChart></ResponsiveContainer></div><div className="distribution-legend">{stats.distribution.map((d: any,i: number) => <span key={d.name}><i style={{background:COLORS[i]}}/>{d.name}<b>{d.count}</b></span>)}</div></section>
       <section className="chart-panel"><div className="chart-heading"><div><h3>Media per prova</h3></div></div>{stats.byType.length ? <div className="type-stats">{stats.byType.map((t: any,i: number) => <div className="type-stat" key={t.type}><span className="type-color" style={{background:COLORS[i%COLORS.length]}}/><div><b>{t.type}</b><small>{t.count} valutazioni</small></div><strong>{formatAverage(t.average)}</strong></div>)}</div> : <div className="chart-empty"><p>Non ci sono ancora dati per tipologia.</p></div>}</section></div>
     {data.periods.length >= 2 && <section className="period-compare-panel"><div className="section-heading"><div><h2>Confronta due periodi</h2></div></div><div className="period-pickers"><label>Primo periodo<select value={periodA} onChange={e => setPeriodA(e.target.value)}>{data.periods.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label><span className="compare-vs">contro</span><label>Secondo periodo<select value={periodB} onChange={e => setPeriodB(e.target.value)}>{data.periods.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label></div><div className="period-compare-summary"><div><small>{data.periods.find(p => p.id === periodA)?.name || 'Primo periodo'}</small><strong>{formatAverage(periodAverageA, data.settings.decimal_precision)}</strong><em>{gradesA.length} voti</em></div><span className="compare-arrow"><ArrowRight size={19}/></span><div><small>{data.periods.find(p => p.id === periodB)?.name || 'Secondo periodo'}</small><strong>{formatAverage(periodAverageB, data.settings.decimal_precision)}</strong><em>{gradesB.length} voti</em></div><div className="period-difference"><small>Differenza</small><b>{periodAverageA && periodAverageB ? `${periodAverageB.minus(periodAverageA).gte(0) ? '+' : ''}${formatAverage(periodAverageB.minus(periodAverageA), data.settings.decimal_precision)}` : '–'}</b></div></div><div className="period-subject-table">{subjectPeriodStats.filter(x => x.a !== null || x.b !== null).map(s => <div key={s.subject}><span><i style={{background:s.color}}/>{s.subject}</span><b>{s.a === null ? '–' : formatAverage(s.a)}</b><ArrowRight size={13}/><b>{s.b === null ? '–' : formatAverage(s.b)}</b></div>)}</div></section>}
-    <section className="simulator-panel"><div className="simulator-intro"><h2>Quale voto mi serve?</h2><p>Calcola il voto da prendere per raggiungere la media che vuoi in una materia.</p></div><div className="simulator-form"><label>Materia<select value={simSubject} onChange={e => {setSimSubject(e.target.value);setSimResult(null);}}>{data.subjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label><div className="sim-two"><label>Media desiderata<input type="number" min="1" max="10" step="0.25" value={target} onChange={e => setTarget(e.target.value)}/></label><label>Peso del prossimo voto<select value={weight} onChange={e => setWeight(Number(e.target.value))}>{[25,50,75,100,150,200].map(n => <option key={n} value={n}>{n}%</option>)}</select></label></div><button className="btn btn-primary" onClick={runSim} disabled={!simSubject || !target}>Calcola</button>{simError && <p className="sim-error" role="alert">{simError}</p>}{simResult && <div className={`sim-result ${simResult.reachable ? 'reachable' : 'unreachable'}`} role="status"><small>Voto necessario</small><strong>{formatAverage(simResult.required)}</strong><p>{simResult.reachable ? 'È raggiungibile con un solo voto di questo peso.' : 'Con un solo voto di questo peso non è raggiungibile. Prova ad aumentare il peso o conta più verifiche.'}</p></div>}</div></section>
+
   </div>;
 }
 
