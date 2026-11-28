@@ -370,6 +370,7 @@ body { min-height: 100svh; background: var(--bg); overscroll-behavior-y: none; }
    The desktop browser intentionally shows a phone-only notice.
    ------------------------------------------------------------------------- */
 :root {
+  color-scheme: light;
   --font: 'Outfit', ui-rounded, 'Segoe UI', system-ui, -apple-system, sans-serif;
   --bg: #e9e4d8;
   --surface: #fff;
@@ -393,6 +394,7 @@ body { min-height: 100svh; background: var(--bg); overscroll-behavior-y: none; }
   --radius-lg: 26px;
 }
 :root[data-theme='dark'] {
+  color-scheme: dark;
   --bg: #14130f;
   --surface: #2a2722;
   --surface-2: #1d1b17;
@@ -449,9 +451,9 @@ body { min-height: 100svh; background: var(--bg); overscroll-behavior-y: none; }
   .desktop-notice { display: none !important; }
   .mobile-loading { display: block; }
   .loading-screen { min-height: 100dvh; }
-  .app-shell { min-height: 100svh; min-height: 100dvh; padding-bottom: env(safe-area-inset-bottom); background: var(--bg); }
+  .app-shell { min-height: 100svh; min-height: 100dvh; padding-bottom: 0; background: var(--bg); }
   .sidebar, .sidebar-scrim { display: none !important; }
-  .main-area { margin: 0; min-height: 100svh; min-height: 100dvh; padding: 0 0 calc(96px + env(safe-area-inset-bottom)); background: var(--bg); }
+  .main-area { margin: 0; min-height: 100svh; min-height: 100dvh; padding: 0; background: var(--bg); }
   .topbar {
     position: relative;
     top: auto;
@@ -473,7 +475,7 @@ body { min-height: 100svh; background: var(--bg); overscroll-behavior-y: none; }
   .year-select select { max-width: 112px; font-size: 13px; font-weight: 700; }
   .year-select > svg:last-child { right: 10px; }
   .top-add { display: none !important; }
-  .page-content { max-width: none; margin: 0; padding: 14px 16px 30px; }
+  .page-content { max-width: none; margin: 0; padding: 14px 16px calc(144px + env(safe-area-inset-bottom)); }
   .dashboard-page, .page-stack { gap: 22px; }
   h1 { font-size: 36px; line-height: .98; font-weight: 800; letter-spacing: -.035em; }
   h2 { font-size: 20px; font-weight: 800; }
@@ -611,7 +613,7 @@ body { min-height: 100svh; background: var(--bg); overscroll-behavior-y: none; }
   .bottom-nav {
     display: flex;
     position: fixed;
-    inset: auto 16px max(12px, env(safe-area-inset-bottom)) 16px;
+    inset: auto 16px max(16px, env(safe-area-inset-bottom)) 16px;
     z-index: 40;
     height: 66px;
     align-items: center;

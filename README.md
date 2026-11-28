@@ -130,6 +130,12 @@ voti/
 └── docker-compose.yml
 ```
 
+## PWA Android: barre di sistema e icona monocromatica
+
+La PWA include icone separate per `any`, `maskable` e `monochrome`. L'icona monocromatica usa uno sfondo trasparente e una sagoma basata sull'alpha, così launcher Android come Nothing OS possono applicare il colore del tema senza tingere un quadrato colorato. Il tema predefinito del manifest e lo splash screen sono coordinati con la palette scura; la pagina aggiorna anche il meta `theme-color` quando cambia il tema dell'app.
+
+La navigazione mobile lascia spazio aggiuntivo dopo il contenuto, in modo che l'ultima azione delle pagine materia non venga coperta dalla barra flottante. Dopo un aggiornamento degli asset PWA, disinstalla la vecchia icona e reinstalla l'app dal browser per aggiornare anche le risorse che Android ha memorizzato.
+
 ## Privacy
 
 Votì non richiede account cloud, analytics o telemetria. Per scaricare e installare gli asset PWA basta la normale connessione usata per raggiungere il server; l'applicazione continua a funzionare nella rete locale una volta distribuita.
