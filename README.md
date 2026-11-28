@@ -6,6 +6,14 @@
 
 L’interfaccia principale è ottimizzata per smartphone e riprende la grafica Votì della preview: palette crema/lime/viola, schede colorate per le materie e navigazione flottante. Da PC viene mostrata una schermata informativa con il messaggio **“Votì funziona solo su telefono”**; il servizio Docker, le API e il database SQLite restano attivi normalmente.
 
+## Correzioni UI/PWA (v6)
+
+- Icone PWA ricentrate e ingrandite; manifest con icone separate per `any` e `maskable`.
+- Barra di stato e area di navigazione Android allineate alla palette chiara/scura e supporto `viewport-fit=cover`.
+- Mascotte con battito di ciglia e animazioni leggere di ingresso per pagine, schede e navigazione; rispettata l'impostazione di sistema per la riduzione del movimento.
+
+Dopo l'aggiornamento dell'immagine Docker, disinstalla la vecchia PWA dal telefono e installala di nuovo per aggiornare anche l'icona memorizzata da Android.
+
 ## Funzionalità incluse
 
 - Dashboard con media ponderata, materie, voti recenti e riepiloghi.

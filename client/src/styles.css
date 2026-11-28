@@ -359,6 +359,12 @@ div.grade-row:hover { background: transparent; }
 }
 
 
+/* PWA canvas and Android edge-to-edge system areas */
+html, body, #root { min-height: 100%; background: var(--bg); }
+html { min-height: 100%; }
+body { min-height: 100svh; background: var(--bg); overscroll-behavior-y: none; }
+#root { min-height: 100svh; }
+
 /* -------------------------------------------------------------------------
    Votì – mobile visual language from the approved HTML preview
    The desktop browser intentionally shows a phone-only notice.
@@ -437,14 +443,15 @@ div.grade-row:hover { background: transparent; }
 }
 
 @media (max-width: 760px), (hover: none) and (pointer: coarse) {
-  html, body, #root { min-height: 100%; }
-  body { background: var(--bg); color: var(--text); font: 500 15px/1.35 var(--font); }
+  html, body, #root { min-height: 100%; background: var(--bg); }
+  body { min-height: 100svh; background: var(--bg); color: var(--text); font: 500 15px/1.35 var(--font); }
+  #root { min-height: 100svh; }
   .desktop-notice { display: none !important; }
   .mobile-loading { display: block; }
   .loading-screen { min-height: 100dvh; }
-  .app-shell { min-height: 100dvh; background: var(--bg); }
+  .app-shell { min-height: 100svh; min-height: 100dvh; padding-bottom: env(safe-area-inset-bottom); background: var(--bg); }
   .sidebar, .sidebar-scrim { display: none !important; }
-  .main-area { margin: 0; min-height: 100dvh; padding: 0 0 calc(96px + env(safe-area-inset-bottom)); }
+  .main-area { margin: 0; min-height: 100svh; min-height: 100dvh; padding: 0 0 calc(96px + env(safe-area-inset-bottom)); background: var(--bg); }
   .topbar {
     position: relative;
     top: auto;
@@ -604,7 +611,7 @@ div.grade-row:hover { background: transparent; }
   .bottom-nav {
     display: flex;
     position: fixed;
-    inset: auto 16px calc(14px + env(safe-area-inset-bottom)) 16px;
+    inset: auto 16px max(12px, env(safe-area-inset-bottom)) 16px;
     z-index: 40;
     height: 66px;
     align-items: center;
@@ -621,4 +628,67 @@ div.grade-row:hover { background: transparent; }
   .bottom-nav a.active { background: var(--text); color: var(--bg); }
   .bottom-add { width: 48px; height: 48px; min-width: 48px; border-radius: 50%; background: #6c4cf1; color: #fff; }
   .bottom-nav svg { width: 21px; height: 21px; }
+}
+
+
+/* -------------------------------------------------------------------------
+   Votì motion: welcoming page entrance, lively cards and a blinking mascot.
+   All motion is short, restrained, and disabled for reduced-motion users.
+   ------------------------------------------------------------------------- */
+@keyframes voti-rise-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes voti-pop-in {
+  0% { opacity: 0; transform: scale(.88); }
+  72% { opacity: 1; transform: scale(1.045); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes voti-nav-in {
+  from { opacity: 0; transform: translateY(22px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes voti-soft-pulse {
+  0%, 82%, 100% { box-shadow: 0 0 0 0 rgba(108,76,241,0); }
+  89% { box-shadow: 0 0 0 8px rgba(108,76,241,.13); }
+}
+@keyframes voti-icon-arrive {
+  from { opacity: .6; transform: scale(.72) rotate(-8deg); }
+  to { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+@media (max-width: 760px), (hover: none) and (pointer: coarse) {
+  .dashboard-page, .page-stack { animation: voti-rise-in .42s cubic-bezier(.2,.7,.25,1) both; }
+  .dashboard-page > .section-title { animation: voti-rise-in .42s ease-out .03s both; }
+  .dashboard-page > .hero { animation: voti-rise-in .5s cubic-bezier(.2,.7,.25,1) .08s both; }
+  .dashboard-page .hero-average { animation: voti-pop-in .48s cubic-bezier(.2,.8,.2,1) .18s both; transform-origin: left center; }
+  .dashboard-page .subject-list > li { animation: voti-rise-in .42s cubic-bezier(.2,.7,.25,1) both; }
+  .dashboard-page .subject-list > li:nth-child(1) { animation-delay: .08s; }
+  .dashboard-page .subject-list > li:nth-child(2) { animation-delay: .13s; }
+  .dashboard-page .subject-list > li:nth-child(3) { animation-delay: .18s; }
+  .dashboard-page .subject-list > li:nth-child(4) { animation-delay: .23s; }
+  .dashboard-page .subject-list > li:nth-child(5) { animation-delay: .28s; }
+  .dashboard-page .subject-list > li:nth-child(6) { animation-delay: .33s; }
+  .dashboard-page .subject-list > li:nth-child(7) { animation-delay: .38s; }
+  .dashboard-page .subject-list > li:nth-child(8) { animation-delay: .43s; }
+  .dashboard-page .grade-row { animation: voti-rise-in .36s ease-out both; }
+  .bottom-nav { animation: voti-nav-in .46s cubic-bezier(.2,.7,.25,1) .12s both; }
+  .bottom-add { animation: voti-soft-pulse 5.2s ease-in-out 1.4s infinite; transition: transform .18s ease; }
+  .bottom-nav a.active svg { animation: voti-icon-arrive .32s ease-out both; }
+  .mobile-user-avatar .mascot-animated .blink-layer,
+  .brand-icon .mascot-animated .blink-layer { animation-duration: 5.4s; }
+  .mobile-user-avatar .mascot-animated,
+  .brand-icon .mascot-animated { overflow: visible; }
+  .bottom-nav a, .subject-row, .btn, .icon-btn { -webkit-tap-highlight-color: transparent; transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease; }
+  .bottom-nav a:active, .bottom-add:active, .btn:active, .icon-btn:active { transform: scale(.94); }
+  .dashboard-page .subject-row:active { transform: scale(.975); box-shadow: 0 3px 8px rgba(20,18,14,.12); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
 }

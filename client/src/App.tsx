@@ -89,7 +89,7 @@ export default function App() {
     Promise.all([api.grades(`yearId=${yearId}`), api.periods(yearId), api.stats(yearId)]).then(([g,p,s]) => { setGrades(g); setPeriods(p); setStats(s); }).catch(e => notify(e.message));
   }, [yearId]);
   useEffect(() => { document.title = `${APP_CONFIG.name} – ${APP_CONFIG.tagline}`; }, []);
-  useEffect(() => { const media = window.matchMedia('(prefers-color-scheme: dark)'); const apply = () => { document.documentElement.dataset.theme = settings.theme === 'dark' || (settings.theme === 'system' && media.matches) ? 'dark' : 'light'; }; apply(); media.addEventListener?.('change', apply); return () => media.removeEventListener?.('change', apply); }, [settings.theme]);
+  useEffect(() => { const media = window.matchMedia('(prefers-color-scheme: dark)'); const apply = () => { const dark = settings.theme === 'dark' || (settings.theme === 'system' && media.matches); document.documentElement.dataset.theme = dark ? 'dark' : 'light'; document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute('content', dark ? '#14130f' : '#e9e4d8'); }; apply(); media.addEventListener?.('change', apply); return () => media.removeEventListener?.('change', apply); }, [settings.theme]);
 
   const appData: AppData = {
     subjects, grades, years, periods, profile, settings, stats, activeYear: years.find(y => y.id === yearId) || years.find(y => y.is_active),
@@ -119,7 +119,7 @@ export default function App() {
   ];
   return <><DesktopOnlyNotice /><div className="app-shell">
     <aside className={`sidebar ${mobileMenu ? 'sidebar-open' : ''}`}>
-      <Link to="/" className="brand" onClick={() => setMobileMenu(false)}><span className="brand-icon"><MascotEyes size="sm" interactive={false} animated={false} /></span><span>{APP_CONFIG.name}</span></Link>
+      <Link to="/" className="brand" onClick={() => setMobileMenu(false)}><span className="brand-icon"><MascotEyes size="sm" interactive={false} animated /></span><span>{APP_CONFIG.name}</span></Link>
       <nav className="side-nav" aria-label="Navigazione principale">
         {nav.map(item => <Link key={item.key} to={item.to} onClick={() => setMobileMenu(false)} className={activeSection === item.key ? 'active' : ''} aria-current={activeSection === item.key ? 'page' : undefined}><item.icon size={19}/>{item.label}</Link>)}
       </nav>
@@ -127,7 +127,7 @@ export default function App() {
     {mobileMenu && <button className="sidebar-scrim" aria-label="Chiudi menu" onClick={() => setMobileMenu(false)} />}
     <main className="main-area">
       <header className="topbar">
-        <div className="mobile-user"><span className="mobile-user-avatar"><MascotEyes size="sm" interactive={false} animated={false} /></span><span className="mobile-user-copy"><b>{profile.name}</b><small>Votì</small></span></div>
+        <div className="mobile-user"><span className="mobile-user-avatar"><MascotEyes size="sm" interactive={false} animated /></span><span className="mobile-user-copy"><b>{profile.name}</b><small>Votì</small></span></div>
         <button className="icon-btn mobile-menu-btn" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Apri menu"><Menu size={21}/></button>
         <label className="year-select"><CalendarDays size={16}/><select aria-label="Anno scolastico" value={yearId} onChange={e => setYearId(e.target.value)}>{years.map(year => <option key={year.id} value={year.id}>{year.name}</option>)}</select><ChevronDown size={14}/></label>
         <button className="btn btn-primary top-add" onClick={() => appData.openGrade()}><Plus size={18}/> Aggiungi voto</button>
