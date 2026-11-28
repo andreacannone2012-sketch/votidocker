@@ -1,0 +1,80 @@
+name: Build e pubblica immagine Docker (Votì)
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    # Ricostruisce solo quando cambia qualcosa che influenza l'immagine.
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - docker-entrypoint.sh
+      - package.json
+      - package-lock.json
+      - client/**
+      - server/**
+      - shared/**
+      - tests/**
+      - .github/workflows/docker-publish.yml
+  workflow_dispatch:
+    inputs:
+      no_cache:
+        description: "Ignora la cache Docker e ricostruisce tutti i layer"
+        type: boolean
+        default: false
+        required: false
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Login a GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Configura QEMU per build multi-arch
+        uses: docker/setup-qemu-action@v3
+
+      - name: Configura Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Metadati e tag immagine
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          # Il metadata-action normalizza in minuscolo il nome immagine.
+          images: ${{ env.REGISTRY }}/${{ github.repository }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,format=short
+            type=semver,pattern={{version}}
+
+      - name: Build e pubblicazione su GHCR
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          platforms: linux/amd64,linux/arm64
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          no-cache: ${{ github.event_name == 'workflow_dispatch' && inputs.no_cache == true }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
