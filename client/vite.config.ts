@@ -12,7 +12,7 @@ export default defineConfig({
       name: `${APP_CONFIG.name} – ${APP_CONFIG.tagline}`,
       short_name: APP_CONFIG.name,
       description: APP_CONFIG.description,
-      theme_color: '#F36B5D', background_color: '#FFF5EB', display: 'standalone',
+      theme_color: '#F36B5D', background_color: '#f7f4f1', display: 'standalone',
       lang: 'it', start_url: '/',
       icons: [
         { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
