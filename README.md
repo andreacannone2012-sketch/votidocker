@@ -22,7 +22,7 @@ Servono Docker Engine e Docker Compose v2.
 # Entra nella cartella del progetto dopo averla copiata sul server
 cd voti
 cp .env.example .env
-docker compose up -d --build
+docker compose up -d
 ```
 
 Apri `http://IP-DEL-SERVER:8095`.
@@ -31,26 +31,27 @@ Per impostazione predefinita il database è salvato in `./data/voti.db`, montato
 
 ### Installazione su ZimaOS / CasaOS / Portainer
 
-1. Copia la cartella del progetto sul server oppure clonala tramite SSH.
-2. Apri la sezione Docker/Compose e crea una nuova applicazione usando `docker-compose.yml`.
-3. Imposta `VOTI_PORT` (ad esempio `8095`) e `VOTI_DATA_DIR` (ad esempio `/DATA/AppData/voti/data`).
-4. Esegui il deploy/build.
+1. Pubblica il repository su GitHub e attendi il completamento del workflow **Actions → Build e pubblica immagine Docker (Votì)**.
+2. In ZimaOS crea una nuova app Compose usando `docker-compose.yml` oppure incolla il contenuto nello stack.
+3. Imposta `VOTI_IMAGE` con l'immagine GHCR del tuo repository (nel caso preconfigurato: `ghcr.io/andreacannone2012-sketch/votidocker:latest`), `VOTI_PORT=8095` e `VOTI_DATA_DIR=/DATA/AppData/voti/data`.
+4. Esegui il deploy senza build locale: ZimaOS deve effettuare il pull dell'immagine già pubblicata.
 5. Attendi che l'healthcheck risulti `healthy`, poi visita `http://IP-DEL-SERVER:8095`.
 
 Esempio `.env`:
 
 ```env
+VOTI_IMAGE=ghcr.io/andreacannone2012-sketch/votidocker:latest
 VOTI_PORT=8095
 VOTI_DATA_DIR=/DATA/AppData/voti/data
 ```
 
-In Portainer puoi anche impostare direttamente il bind mount `/DATA/AppData/voti/data:/app/data` nella configurazione dello stack. Assicurati che la cartella host sia scrivibile dall'utente del container.
+Il Compose usa il bind mount `/DATA/AppData/voti/data:/app/data`. Il container prepara la cartella dati all'avvio; assicurati che il percorso host esista e sia accessibile al Docker daemon.
 
 ### Aggiornamento
 
 ```bash
-docker compose down
-docker compose up -d --build
+docker compose pull
+docker compose up -d --force-recreate
 ```
 
 Il database resta nel volume `VOTI_DATA_DIR`. Per maggiore sicurezza, esporta periodicamente un backup dalla pagina Profilo.
@@ -120,3 +121,56 @@ voti/
 ## Privacy
 
 Votì non richiede account cloud, analytics o telemetria. Per scaricare e installare gli asset PWA basta la normale connessione usata per raggiungere il server; l'applicazione continua a funzionare nella rete locale una volta distribuita.
+
+## Build e pubblicazione automatica su GitHub Container Registry (GHCR)
+
+Il workflow `.github/workflows/docker-publish.yml` compila e pubblica automaticamente l'immagine Docker su GHCR:
+
+- a ogni push sul branch `main`, se cambia un file incluso nei filtri `paths`;
+- quando viene pubblicato un tag Git che inizia con `v` (ad esempio `v1.2.0`);
+- manualmente dalla scheda **Actions** di GitHub, con l'opzione `no_cache` per forzare una build senza cache.
+
+Il workflow pubblica questi tag:
+
+- `latest` sul branch predefinito;
+- `sha-<commit>` per ogni build;
+- il numero di versione per i tag Git semver (ad esempio `1.2.0` per `v1.2.0`).
+
+Le immagini sono multi-architettura: `linux/amd64` e `linux/arm64`. Per abilitarlo non servono chiavi aggiuntive: il workflow usa `GITHUB_TOKEN` con il permesso `packages: write`.
+La build Docker esegue anche un controllo esplicito delle dipendenze runtime (`better-sqlite3`, `cors`, `decimal.js`, `express`, `morgan` e `nanoid`) dopo `npm prune --omit=dev`. Se una dipendenza necessaria manca, la build fallisce prima della pubblicazione invece di produrre un container che va in riavvio continuo.
+
+### Attivazione
+
+1. Crea un repository GitHub e carica il progetto sul branch `main`.
+2. In **Settings → Actions → General**, verifica che le GitHub Actions siano abilitate.
+3. In **Settings → Actions → General → Workflow permissions**, il token deve poter accedere ai contenuti; il workflow dichiara già `packages: write` per pubblicare su GHCR.
+4. Fai push sul branch `main`, oppure apri **Actions → Build e pubblica immagine Docker (Votì) → Run workflow**.
+5. Al termine, l'immagine sarà disponibile come `ghcr.io/OWNER/REPOSITORY:latest` (sostituisci i due valori con quelli reali del repository GitHub).
+
+### Deploy su ZimaOS usando l'immagine GHCR
+
+Dopo che il workflow ha pubblicato l'immagine, modifica `.env` sul server e imposta il nome effettivo del repository:
+
+```env
+VOTI_PORT=8095
+VOTI_DATA_DIR=/DATA/AppData/voti/data
+VOTI_IMAGE=ghcr.io/OWNER/REPOSITORY:latest
+```
+
+Poi esegui:
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+Per aggiornare Votì dopo una nuova pubblicazione:
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+Il bind mount `VOTI_DATA_DIR:/app/data` resta invariato: aggiornare l'immagine non elimina il database SQLite. Se il package GHCR è privato, prima del pull effettua l'accesso al registry sul server con `docker login ghcr.io` usando un token GitHub con permesso di lettura dei package (`read:packages`).
+
+Per continuare a compilare localmente, lascia `VOTI_IMAGE=voti:latest` e usa `docker compose up -d`.

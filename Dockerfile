@@ -8,7 +8,8 @@ COPY server/package.json ./server/package.json
 RUN npm install
 COPY . .
 RUN npm run build
-RUN npm prune --omit=dev
+RUN npm prune --omit=dev \
+  && node --input-type=module -e "for (const name of ['better-sqlite3','cors','decimal.js','express','morgan','nanoid']) { await import(name); console.log('Runtime dependency OK:', name); }"
 
 FROM node:22-alpine AS runtime
 ENV NODE_ENV=production PORT=3000 DB_PATH=/app/data/voti.db TZ=Europe/Rome
